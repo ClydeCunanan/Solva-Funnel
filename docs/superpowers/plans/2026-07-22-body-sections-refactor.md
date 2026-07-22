@@ -23,6 +23,39 @@
 - **Copy is given verbatim in each task.** Do not paraphrase, shorten, or "improve" it.
 - Read `node_modules/next/dist/docs/` before using an unfamiliar Next API. This is Next 16 and differs from older versions.
 
+### Non-negotiables from the `solva-design` project skill
+
+These override anything else in this plan. Invoke `solva-design` before starting.
+
+- **No copy inlined in JSX.** All list data lives in `src/content/`. This plan creates
+  `ticker.ts` and `metrics.ts` for that reason. (Section heading strings stay at their call
+  sites, matching the existing precedent in `Hero.tsx`, `Testimonials.tsx`, and `FAQ.tsx` —
+  this is the one deliberate deviation, and it keeps untouched files untouched.)
+- **Every interactive element needs `hover:`, `focus-visible:`, AND `active:` states.**
+  No exceptions — this includes the `<summary>` rows in Task 8 and every card and link.
+  A hover-only element is a defect, not a style preference.
+- **Animate `transform` and `opacity` only. Never `transition-all`.**
+- **Only `brand-*` tokens.** No default Tailwind colors (`gray-900`, `blue-600`), no raw hex
+  outside `tailwind.config.js`. `brand-mint` and `brand-gray` are pre-approved by the spec;
+  any *further* new color, radius, or shadow is a design decision — stop and ask.
+- **Icons come from `lucide-react` only.** No inline SVG icon sets. (The existing decorative
+  SVG wiring inside `FeatureSpotlight.tsx` is not an icon set and stays.)
+- **Visual verification is mandatory** after every task that changes what the page looks like.
+  Compiling is not evidence. See the loop below — it replaces the "open the browser and
+  eyeball it" step written into Tasks 2–12.
+
+### The visual verification loop (applies to every visual task)
+
+1. Ensure `npm run dev` is running. Reuse it; never kill it.
+2. Use the `webapp-testing` skill (or Playwright directly) to load `/`.
+3. Screenshot, then **view the PNG with the Read tool** and describe what you actually see.
+4. Compare specifically against this plan's intent — "gap reads 16px, plan says 24px",
+   "eyebrow renders charcoal, should be `brand-orange`". Check spacing, font size and weight,
+   colors against the token table, alignment, radius, and image sizing.
+5. Fix, re-screenshot, compare again. **Minimum two rounds.**
+6. Check **1440×900 and 390×844** for anything layout-affecting. Most funnel traffic is
+   mobile — the 390px pass is not optional and not an afterthought.
+
 ## File Structure
 
 **Create:**
@@ -155,13 +188,14 @@ git commit -m "feat: add brand-mint/brand-gray tokens and SectionHeading primiti
 ### Task 2: Ticker band (#2)
 
 **Files:**
+- Create: `src/content/ticker.ts`
 - Create: `src/components/TickerBand.tsx`
 - Modify: `src/app/globals.css`
 - Modify: `src/app/page.tsx`
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: default export `TickerBand` (no props). CSS class `animate-marquee` defined in `globals.css`.
+- Produces: `export const tickerItems: string[]` from `src/content/ticker.ts`. Default export `TickerBand` (no props). CSS class `animate-marquee` defined in `globals.css`.
 
 - [ ] **Step 1: Add the marquee keyframes**
 
@@ -188,14 +222,12 @@ Append to `src/app/globals.css`, after the existing `body` rule. This is plain C
 }
 ```
 
-- [ ] **Step 2: Create the component**
+- [ ] **Step 2: Create the content module**
 
-Create `src/components/TickerBand.tsx`. No `"use client"` — the animation is pure CSS, so this stays a server component.
+Create `src/content/ticker.ts`. The `solva-design` skill forbids copy inlined in JSX:
 
-The item list is rendered **twice** inside the track. That is deliberate: the track translates by exactly `-50%`, so when the first copy scrolls off, the second copy sits precisely where the first began and the loop is seamless.
-
-```tsx
-const tickerItems = [
+```ts
+export const tickerItems: string[] = [
   "0% down options",
   "Licensed & insured installers",
   "4.9/5 average rating",
@@ -203,6 +235,16 @@ const tickerItems = [
   "30% federal tax credit",
   "12 states served",
 ];
+```
+
+- [ ] **Step 3: Create the component**
+
+Create `src/components/TickerBand.tsx`. No `"use client"` — the animation is pure CSS, so this stays a server component.
+
+The item list is rendered **twice** inside the track. That is deliberate: the track translates by exactly `-50%`, so when the first copy scrolls off, the second copy sits precisely where the first began and the loop is seamless.
+
+```tsx
+import { tickerItems } from "@/content/ticker";
 
 export default function TickerBand() {
   return (
@@ -230,7 +272,7 @@ export default function TickerBand() {
 }
 ```
 
-- [ ] **Step 3: Mount it in page.tsx**
+- [ ] **Step 4: Mount it in page.tsx**
 
 Replace the whole of `src/app/page.tsx` with:
 
@@ -260,20 +302,22 @@ export default function Home() {
 }
 ```
 
-- [ ] **Step 4: Verify in the browser**
+- [ ] **Step 5: Run the visual verification loop**
 
-Run: `npm run dev`, open `http://localhost:3000`
-Expected: a dark strip above the hero, text scrolling right-to-left, looping with no visible jump or gap at the seam.
+Follow the loop in Global Constraints — screenshot, view the PNG with Read, describe it,
+fix, repeat at least twice, then check 390×844.
+Expected: a dark strip above the hero, text scrolling right-to-left, looping with no visible
+jump or gap at the seam. Confirm the seam by watching a full cycle, not a single frame.
 
-- [ ] **Step 5: Verify build and lint**
+- [ ] **Step 6: Verify build and lint**
 
 Run: `npm run build && npm run lint`
 Expected: both pass.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add src/components/TickerBand.tsx src/app/globals.css src/app/page.tsx
+git add src/content/ticker.ts src/components/TickerBand.tsx src/app/globals.css src/app/page.tsx
 git commit -m "feat: add scrolling ticker band above hero"
 ```
 
@@ -345,7 +389,7 @@ export default function WhoWeAre() {
 
           <Link
             href="#how-it-works"
-            className="mt-8 inline-flex items-center gap-2 rounded-full border border-brand-charcoal/20 px-6 py-3 text-sm font-semibold text-brand-charcoal transition-colors hover:border-brand-green hover:text-brand-green"
+            className="mt-8 inline-flex items-center gap-2 rounded-full border border-brand-charcoal/20 px-6 py-3 text-sm font-semibold text-brand-charcoal transition-transform hover:border-brand-green hover:text-brand-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2 active:scale-95"
           >
             See how it works
             <ArrowRight className="h-4 w-4" />
@@ -383,17 +427,38 @@ git commit -m "feat: add WhoWeAre split intro section"
 ### Task 4: Metrics restyled as a stat rail (#5)
 
 **Files:**
+- Create: `src/content/metrics.ts`
 - Modify: `src/components/MetricsDashboard.tsx` (full rewrite of the file)
 
 **Interfaces:**
 - Consumes: nothing new.
-- Produces: same default export `MetricsDashboard`, same `id="metrics"`.
+- Produces: `export interface Metric { value: string; label: string }` and
+  `export const metrics: Metric[]` from `src/content/metrics.ts`. Same default export
+  `MetricsDashboard`, same `id="metrics"`.
 
 Trimmed 6 stats → 4. The two dropped stats are **not lost**: "6 weeks average install" reappears as the Task 5 step-4 duration badge, and "38,000 tons CO₂" reappears as a Task 9 benefit. Do not delete them from the plan.
 
 The card chrome is removed entirely — no borders, no backgrounds, no icons. Just numerals and hairline dividers. This is what makes it structurally distinct from the three other multi-item sections.
 
-- [ ] **Step 1: Rewrite the component**
+- [ ] **Step 1: Create the content module**
+
+Create `src/content/metrics.ts`:
+
+```ts
+export interface Metric {
+  value: string;
+  label: string;
+}
+
+export const metrics: Metric[] = [
+  { value: "1,200+", label: "Homes powered" },
+  { value: "$8.4M", label: "Saved by customers" },
+  { value: "4.9/5", label: "Average rating" },
+  { value: "12", label: "States served" },
+];
+```
+
+- [ ] **Step 2: Rewrite the component**
 
 Replace the entire contents of `src/components/MetricsDashboard.tsx`:
 
@@ -401,13 +466,7 @@ Replace the entire contents of `src/components/MetricsDashboard.tsx`:
 "use client";
 
 import { motion } from "framer-motion";
-
-const metrics = [
-  { value: "1,200+", label: "Homes powered" },
-  { value: "$8.4M", label: "Saved by customers" },
-  { value: "4.9/5", label: "Average rating" },
-  { value: "12", label: "States served" },
-];
+import { metrics } from "@/content/metrics";
 
 export default function MetricsDashboard() {
   return (
@@ -437,20 +496,21 @@ export default function MetricsDashboard() {
 }
 ```
 
-- [ ] **Step 2: Verify in the browser**
+- [ ] **Step 3: Run the visual verification loop**
 
-Run: `npm run dev`, open `http://localhost:3000`
-Expected: four large numerals in a single row on desktop separated by thin vertical rules; 2×2 with no rules on mobile. No cards, no borders around individual stats, no icons.
+Follow the loop in Global Constraints.
+Expected: four large numerals in a single row on desktop separated by thin vertical rules;
+2×2 with no rules at 390px. No cards, no borders around individual stats, no icons.
 
-- [ ] **Step 3: Verify build and lint**
+- [ ] **Step 4: Verify build and lint**
 
 Run: `npm run build && npm run lint`
 Expected: both pass. The `lucide-react` and gradient-text imports are gone — confirm lint reports no unused imports.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/MetricsDashboard.tsx
+git add src/content/metrics.ts src/components/MetricsDashboard.tsx
 git commit -m "refactor: restyle metrics as borderless stat rail, 6 stats to 4"
 ```
 
@@ -894,7 +954,7 @@ export default function WhyChooseUs() {
           <div className="mt-10 divide-y divide-brand-softgray border-y border-brand-softgray">
             {pillars.map((pillar) => (
               <details key={pillar.title} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-heading text-base font-bold text-brand-charcoal [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg font-heading text-base font-bold text-brand-charcoal hover:text-brand-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-4 active:opacity-70 [&::-webkit-details-marker]:hidden">
                   {pillar.title}
                   <Plus className="h-5 w-5 shrink-0 text-brand-green transition-transform duration-200 group-open:rotate-45" />
                 </summary>
@@ -1347,7 +1407,7 @@ export default function ClosingCta() {
         </p>
         <Link
           href="/quiz"
-          className="mt-9 inline-flex items-center gap-2 rounded-xl bg-brand-orange px-8 py-4 text-base font-semibold text-white transition-transform hover:scale-105 active:scale-95"
+          className="mt-9 inline-flex items-center gap-2 rounded-xl bg-brand-orange px-8 py-4 text-base font-semibold text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-charcoal active:scale-95"
         >
           Take the Quiz
           <ArrowRight className="h-4 w-4" />
