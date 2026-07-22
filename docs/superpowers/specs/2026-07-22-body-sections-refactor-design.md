@@ -15,11 +15,16 @@ pacing; Solva supplies the look.
 
 ## Scope
 
-In scope: `src/app/page.tsx` section lineup, five new components, retirement of `FAQ.tsx`,
-restyling of `MetricsDashboard.tsx`, new content modules, Tailwind token additions.
+In scope: `src/app/page.tsx` section lineup, six new components, restyling of
+`MetricsDashboard.tsx` and `FAQ.tsx`, new content modules, Tailwind token additions.
 
-Out of scope: `Hero.tsx`, `Header.tsx`, `Footer.tsx`, the quiz flow (`src/components/Quiz/*`,
-`src/app/quiz/`), `src/app/api/lead/route.ts`.
+Also in scope: a one-line background flip in `FeatureSpotlight.tsx` (see "two dark beats"),
+an avatar fallback in `Testimonials.tsx`, and a rebuild of `ClosingCta.tsx` — it is currently
+a **white, image-less** centered block, and must become the dark full-bleed photo banner the
+reference ends on. Its copy and `/quiz` CTA are kept verbatim.
+
+Out of scope: `Hero.tsx`, `Header.tsx`, `Footer.tsx`, the quiz flow
+(`src/components/Quiz/*`, `src/app/quiz/`), `src/app/api/lead/route.ts`.
 
 ## Section lineup
 
@@ -34,15 +39,24 @@ New sections in **bold**; existing sections repositioned or restyled in *italics
 | 5 | *Metrics* — restyled to stat rail | `MetricsDashboard.tsx` | — |
 | 6 | **HowItWorks** | `HowItWorks.tsx` | "Booking Process" |
 | 7 | **Services** | `Services.tsx` | services grid |
-| 8 | *FeatureSpotlight* — unchanged | `FeatureSpotlight.tsx` | — |
+| 8 | *FeatureSpotlight* — inset, see "two dark beats" | `FeatureSpotlight.tsx` | — |
 | 9 | **WhyChooseUs** | `WhyChooseUs.tsx` | "Why Choose" |
 | 10 | **Benefits** | `Benefits.tsx` | "Why People Choose" |
 | 11 | *Testimonials* | `Testimonials.tsx` | testimonials |
-| 12 | *ClosingCta* | `ClosingCta.tsx` | dark CTA banner |
-| 13 | *Footer* | `Footer.tsx` | footer |
+| 12 | *FAQ* — restyled, accordion removed | `FAQ.tsx` | — |
+| 13 | *ClosingCta* — rebuilt dark full-bleed | `ClosingCta.tsx` | dark CTA banner |
+| 14 | *Footer* | `Footer.tsx` | footer |
 
-`FAQ.tsx` is **retired**. Its five items merge into WhyChooseUs (#9), which owns the only
-accordion on the page. `src/content/faq.ts` is retained and re-consumed by WhyChooseUs.
+### One accordion, one place
+
+`WhyChooseUs` (#9) owns the page's **only** accordion. `FAQ` (#12) keeps its section and all
+five items but is rebuilt **static**: every answer visible, no chevrons, no `useState`, no
+`AnimatePresence` — a two-column question/answer list. This removes the duplicated
+interaction, puts the answers on the page for scanning and for search engines, and drops a
+click cost at the bottom of the funnel where friction hurts most.
+
+`FAQ.tsx` accordion state, `ChevronDown` import, and `AnimatePresence` block are deleted;
+the component becomes a server component (no `"use client"`).
 
 ## Anti-repetition rule
 
@@ -69,6 +83,23 @@ install" → HowItWorks step 4 duration badge; "38,000 tons CO₂ offset" → Be
   (new token `brand-mint`), preserving orange as pure action color.
 - **Section rhythm**: backgrounds cycle so no two adjacent sections match —
   offwhite → white → offwhite → gray(`#F1F3F4`, new token `brand-gray`) → charcoal.
+
+### The two dark beats
+
+The page darkens twice: `FeatureSpotlight` (#8) and `ClosingCta` (#13). Both are kept, but
+they are deliberately **different kinds of dark** so the CTA still reads as an arrival rather
+than a reprise:
+
+- **#8 is contained** — a charcoal rounded card inset within light page padding. The viewport
+  never fully darkens; it reads as an object on the page. This is a **one-line change** to
+  `FeatureSpotlight.tsx`: its `<section>` background flips from `bg-brand-charcoal` to
+  `bg-brand-offwhite`, and the existing inner `max-w-6xl rounded-3xl` container takes
+  `bg-brand-charcoal` instead. The circuit-node animation, layout, and content are untouched.
+- **#13 is full-bleed** — edge to edge, no margin, no radius. It is the only moment the whole
+  viewport goes dark, which is what gives the closing ask its force.
+
+Five sections of separation plus this containment difference is sufficient. The mid-page dark
+beat is doing real work — it breaks up an otherwise long uninterrupted light stretch.
 - **Radii**: `rounded-3xl` on section containers and image frames, `rounded-2xl` on cards,
   matching existing `FeatureSpotlight` and `MetricsDashboard`.
 - **Type**: existing `font-heading` / `font-sans` vars. No new fonts, no new dependencies.
@@ -95,8 +126,10 @@ New files under `src/content/`, following the existing typed-export pattern of
   3. Matched with a vetted local installer — *1 week*
   4. Install and start saving — *4–8 weeks*
 - `benefits.ts` — 4 items with `LucideIcon`, `title`, `description`.
-- `whyChooseUs.ts` — 3 pillar items (Trusted Professionals / Transparent Pricing /
-  No-Pressure Process) prepended to the 5 imported `faqItems`, forming the accordion.
+- `whyChooseUs.ts` — 3 self-contained pillar items (Trusted Professionals / Transparent
+  Pricing / No-Pressure Process), each `title` + `body`, forming the accordion. These are
+  distinct from `faqItems`, which stay owned by the FAQ section — no content is shared
+  between #9 and #12, so neither section repeats the other.
 
 Content lives in `src/content/`; components stay presentational. This keeps each component
 file small and focused, per the existing codebase convention.
